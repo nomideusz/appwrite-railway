@@ -1,7 +1,17 @@
 # One image for every Appwrite role. The API runs the default CMD; realtime,
 # worker, and the task services set a Railway start command (realtime, worker,
 # schedule, maintenance, interval) — the same entrypoints upstream compose uses.
-FROM appwrite/appwrite:2.7.5
+# Appwrite 2.8 moved mail delivery and execution logs out of the PHP worker into two Rust
+# workers, which upstream ships as their own images. Each is one static binary idling at a
+# few MiB, so they run inside the `worker` service (see ./worker) instead of as two more
+# services: a deploy made before 2.8 gets them with the update, with nothing to add by hand.
+# One version for all three: the workers must match the server.
+ARG APPWRITE_VERSION=2.8.0
+# upgrade: skip
+FROM appwrite/appwrite:${APPWRITE_VERSION}-worker-mails AS worker-mails
+# upgrade: skip
+FROM appwrite/appwrite:${APPWRITE_VERSION}-worker-executions AS worker-executions
+FROM appwrite/appwrite:${APPWRITE_VERSION}
 
 ENV _APP_ENV=production \
     _APP_EDITION=self-hosted \
@@ -25,3 +35,8 @@ ENV _APP_ENV=production \
     _APP_STORAGE_PREVIEW_LIMIT=20000000 \
     _APP_EXECUTOR_SECRET=executor-not-deployed-on-railway \
     _APP_EXECUTOR_HOST=http://executor-not-deployed/v1
+
+COPY --from=worker-mails /usr/local/bin/worker-mails /usr/local/bin/worker-mails
+COPY --from=worker-executions /usr/local/bin/worker-executions /usr/local/bin/worker-executions
+COPY worker /usr/local/bin/worker
+RUN chmod +x /usr/local/bin/worker

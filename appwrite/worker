@@ -1,0 +1,21 @@
+#!/bin/sh
+# Start command of the `worker` service. Upstream's script runs only the last line, the PHP
+# worker for every queue. From 2.8 the mails and executions queues are read by two Rust
+# workers instead, so start those beside it. Each is restarted if it exits; when the PHP
+# worker exits the container stops and Railway restarts the service.
+supervise() {
+    while :; do
+        "$@"
+        echo "[railway] $1 exited with status $?, starting it again in 5 s"
+        sleep 5
+    done
+}
+
+supervise /usr/local/bin/worker-mails &
+
+# The executions worker needs the ClickHouse address and refuses to start without one.
+if [ -n "${_APP_CONNECTIONS_DB_EXECUTIONS:-}${_APP_CONNECTIONS_DB_USAGE:-}" ]; then
+    supervise /usr/local/bin/worker-executions &
+fi
+
+exec php /usr/src/code/app/worker.php all "$@"
