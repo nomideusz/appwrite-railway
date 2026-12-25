@@ -6,7 +6,7 @@
 # few MiB, so they run inside the `worker` service (see ./worker) instead of as two more
 # services: a deploy made before 2.8 gets them with the update, with nothing to add by hand.
 # One version for all three: the workers must match the server.
-ARG APPWRITE_VERSION=2.8.1
+ARG APPWRITE_VERSION=2.8.2
 # upgrade: skip
 FROM appwrite/appwrite:${APPWRITE_VERSION}-worker-mails AS worker-mails
 # upgrade: skip
